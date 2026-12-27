@@ -6,7 +6,10 @@ type UploadResult = {
   fileName: string;
   storagePath: string;
   pageCount: number;
+  chunkCount: number;
+  contentSha256: string;
   text: string;
+  alreadyProcessed: boolean;
 };
 
 export default function Home() {
@@ -48,7 +51,7 @@ export default function Home() {
       <section className="intro">
         <p className="eyebrow">PDF ARAÇLARI / 01</p>
         <h1>Belgenizi ekleyin.<br /><em>Metnini alın.</em></h1>
-        <p className="lede">PDF dosyanızı güvenli şekilde yükleyin ve içindeki seçilebilir metni anında görüntüleyin.</p>
+        <p className="lede">PDF dosyanızı yükleyin, metnini sayfalara göre parçalayıp embedding’lerini hazırlayın.</p>
       </section>
 
       <section className="workspace" aria-label="PDF yükleme ve metin çıkarma">
@@ -61,13 +64,13 @@ export default function Home() {
           </label>
           <div className="upload-footer">
             <span className="privacy"><span className="status-dot" /> Supabase Storage’a kaydedilir</span>
-            <button type="submit" disabled={!file || busy}>{busy ? "Metin çıkarılıyor…" : "Yükle ve metni çıkar"}<span aria-hidden="true">↗</span></button>
+            <button type="submit" disabled={!file || busy}>{busy ? "PDF işleniyor…" : "Yükle ve işle"}<span aria-hidden="true">↗</span></button>
           </div>
           {error && <p className="message error" role="alert">{error}</p>}
         </form>
 
         {result && <section className="result-card" aria-live="polite">
-          <div className="result-heading"><div><p className="eyebrow">ÇIKARILAN METİN</p><h2>{result.fileName}</h2><p className="meta">{result.pageCount} sayfa <span>·</span> Storage yolu: {result.storagePath}</p></div>
+          <div className="result-heading"><div><p className="eyebrow">{result.alreadyProcessed ? "PDF ÖNCEDEN İŞLENMİŞ" : "METİN VE EMBEDDINGLER HAZIR"}</p><h2>{result.fileName}</h2><p className="meta">{result.pageCount} sayfa <span>·</span> {result.chunkCount} parça <span>·</span> Storage yolu: {result.storagePath}</p></div>
             <button className="copy-button" type="button" onClick={() => navigator.clipboard.writeText(result.text)}>Metni kopyala</button></div>
           <pre className="extracted-text">{result.text}</pre>
         </section>}

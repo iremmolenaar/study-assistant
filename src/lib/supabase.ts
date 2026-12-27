@@ -1,15 +1,16 @@
 import { createClient } from "@supabase/supabase-js";
+import "server-only";
 
-/** Sunucu tarafındaki servis anahtarı tarayıcıya gönderilmez. */
+/** Supabase secret key yalnızca sunucu tarafındaki işlemlerde kullanılır. */
 export function createSupabaseAdmin() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const secretKey = process.env.SUPABASE_SECRET_KEY;
 
-  if (!url || !serviceRoleKey) {
+  if (!url || !secretKey) {
     throw new Error("Supabase ortam değişkenleri ayarlanmamış.");
   }
 
-  return createClient(url, serviceRoleKey, {
+  return createClient(url, secretKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 }
