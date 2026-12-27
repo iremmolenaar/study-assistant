@@ -3,6 +3,7 @@
 import { ChangeEvent, FormEvent, useState } from "react";
 
 type UploadResult = {
+  documentId: string;
   fileName: string;
   storagePath: string;
   pageCount: number;
@@ -12,16 +13,30 @@ type UploadResult = {
   alreadyProcessed: boolean;
 };
 
+type AnswerResult = {
+  answer: string;
+  sourcePages: number[];
+};
+
+const MAX_QUESTION_LENGTH = 1_000;
+
 export default function Home() {
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<UploadResult | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState<AnswerResult | null>(null);
+  const [askError, setAskError] = useState("");
+  const [asking, setAsking] = useState(false);
 
   function selectFile(event: ChangeEvent<HTMLInputElement>) {
     setFile(event.target.files?.[0] ?? null);
     setResult(null);
     setError("");
+    setQuestion("");
+    setAnswer(null);
+    setAskError("");
   }
 
   async function upload(event: FormEvent<HTMLFormElement>) {
@@ -30,6 +45,8 @@ export default function Home() {
     setBusy(true);
     setError("");
     setResult(null);
+    setAnswer(null);
+    setAskError("");
 
     try {
       const data = new FormData();
@@ -42,6 +59,29 @@ export default function Home() {
       setError(cause instanceof Error ? cause.message : "Bir hata oluştu.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function ask(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!result || !question.trim()) return;
+    setAsking(true);
+    setAskError("");
+    setAnswer(null);
+
+    try {
+      const response = await fetch("/api/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ documentId: result.documentId, question: question.trim() }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Cevap hazırlanamadı.");
+      setAnswer(payload as AnswerResult);
+    } catch (cause) {
+      setAskError(cause instanceof Error ? cause.message : "Bir hata oluştu.");
+    } finally {
+      setAsking(false);
     }
   }
 
@@ -73,6 +113,34 @@ export default function Home() {
           <div className="result-heading"><div><p className="eyebrow">{result.alreadyProcessed ? "PDF ÖNCEDEN İŞLENMİŞ" : "METİN VE EMBEDDINGLER HAZIR"}</p><h2>{result.fileName}</h2><p className="meta">{result.pageCount} sayfa <span>·</span> {result.chunkCount} parça <span>·</span> Storage yolu: {result.storagePath}</p></div>
             <button className="copy-button" type="button" onClick={() => navigator.clipboard.writeText(result.text)}>Metni kopyala</button></div>
           <pre className="extracted-text">{result.text}</pre>
+          <section className="qa-section" aria-label="PDF hakkında soru sor">
+            <p className="eyebrow">PDF’YE SOR</p>
+            <form className="qa-form" onSubmit={ask}>
+              <label htmlFor="pdf-question">Sorunuz</label>
+              <textarea
+                id="pdf-question"
+                value={question}
+                onChange={(event) => setQuestion(event.target.value)}
+                maxLength={MAX_QUESTION_LENGTH}
+                placeholder="Bu notlarda hangi konular açıklanıyor?"
+                rows={3}
+              />
+              <div className="qa-form-footer">
+                <span className="meta">{question.length}/{MAX_QUESTION_LENGTH}</span>
+                <button type="submit" disabled={!question.trim() || asking}>
+                  {asking ? "Notlar aranıyor…" : "Soruyu yanıtla"}
+                </button>
+              </div>
+            </form>
+            {askError && <p className="message error" role="alert">{askError}</p>}
+            {answer && <div className="qa-answer" aria-live="polite">
+              <p className="eyebrow">CEVAP</p>
+              <p>{answer.answer}</p>
+              {answer.sourcePages.length > 0 && (
+                <p className="meta">Kaynak sayfalar: {answer.sourcePages.join(", ")}</p>
+              )}
+            </div>}
+          </section>
         </section>}
       </section>
       <footer className="page-footer"><span>PDF METİN ÇIKARMA</span><span>İLK SÜRÜM · OCR YOK</span></footer>

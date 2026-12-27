@@ -111,6 +111,7 @@ export async function POST(request: Request) {
 
     if (!claim.claimed && claim.status === "completed") {
       return NextResponse.json({
+        documentId: claim.document_id,
         fileName: file.name,
         storagePath,
         pageCount: parsed.numpages,
@@ -193,6 +194,7 @@ export async function POST(request: Request) {
     ownsProcessing = false;
 
     return NextResponse.json({
+      documentId,
       fileName: file.name,
       storagePath,
       pageCount: parsed.numpages,
